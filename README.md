@@ -67,8 +67,35 @@ repository **variable** (not secret) named `WATCH_PRODUCTS`, e.g. `DNA,BRUTALITY
 
 Open the repo's **Actions** tab, enable workflows if prompted, pick
 **ZiBrand stock watcher**, and click **Run workflow** once to test. Check the run
-log — it prints how many products it saw. Since everything is "coming soon" now,
+log: it prints how many products it saw. Since everything is "coming soon" now,
 you won't get a message yet; you will the moment a hoodie opens.
+
+The workflow also has its own built-in schedule (every 5 minutes), so it works
+right after this step. GitHub runs scheduled jobs on a best-effort basis though,
+and gaps of several hours can happen. For a reliable 5-minute check, do step 5.
+
+### 5. (Recommended) A reliable 5-minute trigger with cron-job.org
+
+cron-job.org is a free service that calls GitHub every 5 minutes on time and
+starts the workflow for you. You do this once, and only if you want exact timing.
+
+1. Create a GitHub token for it: **GitHub > Settings > Developer settings >
+   Personal access tokens > Fine-grained tokens > Generate new token**.
+   - Repository access: **Only select repositories**, pick this repo.
+   - Permissions: **Actions: Read and write**. Nothing else.
+   - Keep the token private. Never commit it to the repo.
+2. Sign up at https://cron-job.org and click **Create cronjob**.
+   - **URL:** `https://api.github.com/repos/<YOUR_USER>/zi-brand-watcher/actions/workflows/stock-check.yml/dispatches`
+   - **Schedule:** every 5 minutes.
+3. Open the **Advanced** tab:
+   - **Request method:** `POST`
+   - **Headers:** `Authorization: Bearer <YOUR_TOKEN>`, `Accept: application/vnd.github+json`, `Content-Type: application/json`
+   - **Request body:** `{"ref":"main"}`
+4. Click **Test run**. GitHub answers with status 204 and a new run shows up in
+   the **Actions** tab. Then **Save**.
+
+If you skip this step the built-in GitHub schedule still runs, just less
+punctually.
 
 ---
 
@@ -99,8 +126,9 @@ simplest check: a manual workflow run that logs `Checked N products` with no
 
 ## Tuning
 
-- **Frequency:** edit the `cron` in `.github/workflows/stock-check.yml`
-  (`*/5 * * * *` = every 5 min; GitHub's minimum for scheduled jobs).
+- **Frequency:** change the interval in your cron-job.org job, or edit the `cron`
+  in `.github/workflows/stock-check.yml` (`*/5 * * * *` = every 5 min, GitHub's
+  minimum for scheduled jobs).
 - **Which hoodies:** set the `WATCH_PRODUCTS` repo variable.
 
 ## Want WhatsApp instead of Telegram?
