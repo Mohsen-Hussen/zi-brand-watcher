@@ -21,7 +21,7 @@ permissions:
   actions: write          # lets the auto-order turn this workflow off after it buys
 
 concurrency:
-  group: stock-watcher
+  group: ${{ github.event.inputs.dry_run == 'true' && 'stock-watcher-dry' || 'stock-watcher' }}
   cancel-in-progress: false
 
 jobs:
