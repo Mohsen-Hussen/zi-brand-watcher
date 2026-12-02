@@ -11,9 +11,14 @@ on:
         description: "Send a test Telegram message instead of checking stock"
         type: boolean
         default: false
+      dry_run:
+        description: "Auto-order dry run: walk through checkout with one in-stock item and STOP before the final button (never buys)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write         # needed to commit the updated state.json back
+  actions: write          # lets the auto-order turn this workflow off after it buys
 
 concurrency:
   group: stock-watcher
@@ -34,6 +39,26 @@ jobs:
           # Leave unset to watch every hoodie in the collection.
           WATCH_PRODUCTS: ${{ vars.WATCH_PRODUCTS }}
         run: python3 check_stock.py
+
+      # Auto-order: polls about once a minute for ~4.5 minutes per run. When ALL 4
+      # target hoodies are available at once it places ONE Cash-on-Delivery order,
+      # exactly once (see auto_order.py), then disables this workflow.
+      - name: Auto order
+        if: ${{ github.event.inputs.test != 'true' }}
+        timeout-minutes: 8
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DRY_RUN: ${{ github.event.inputs.dry_run }}
+          GH_TOKEN: ${{ github.token }}
+          ORDER_FULL_NAME: ${{ secrets.ORDER_FULL_NAME }}
+          ORDER_EMAIL: ${{ secrets.ORDER_EMAIL }}
+          ORDER_PHONE: ${{ secrets.ORDER_PHONE }}
+          ORDER_PHONE2: ${{ secrets.ORDER_PHONE2 }}
+          ORDER_ADDRESS: ${{ secrets.ORDER_ADDRESS }}
+          ORDER_CITY: ${{ secrets.ORDER_CITY }}
+          ORDER_GOVERNORATE: ${{ secrets.ORDER_GOVERNORATE }}
+        run: python3 auto_order.py
 
       - name: Persist state
         run: |
