@@ -121,6 +121,8 @@ def cart_link(ids):
 # ---------------------------------------------------------- playwright ------
 def start_install():
     """Install Playwright + Chromium in the background while we poll."""
+    if os.environ.get("PW_READY"):
+        return subprocess.Popen("true", shell=True)
     cmd = (
         "python3 -m pip install --quiet playwright && "
         "python3 -m playwright install --with-deps chromium"
