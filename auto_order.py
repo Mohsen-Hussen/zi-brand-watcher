@@ -35,6 +35,7 @@ ORDER_STATE = "order_state.json"
 LOOP_SECONDS = int(os.environ.get("LOOP_SECONDS", "270"))   # one run ~ 4.5 minutes
 POLL_SECONDS = int(os.environ.get("POLL_SECONDS", "60"))    # 1 check per minute
 MAX_PREPARE_FAILURES = 3
+MAX_ITEM_PRICE = 795  # EGP per hoodie - never pay more than this per item
 STORE = "https://www.zibrand.store"
 FEED = STORE + "/collections/all/products.json?limit=250"
 
@@ -156,6 +157,11 @@ def fill_field(page, label, value, locs):
     print(f"[checkout] filled {label}")
 
 
+class HoldOrder(RuntimeError):
+    """Price/terms mismatch: hold immediately, alert, never retry automatically."""
+
+
+
 def run_checkout(ids, expected, submit):
     """
     Drive the Shopify checkout. Returns ("ready", info) when stopped before
@@ -263,12 +269,34 @@ def run_checkout(ids, expected, submit):
                     raise RuntimeError("Cash on Delivery option not found")
 
             summary = page.inner_text("body").lower()
+            lines = [ln.strip() for ln in summary.split("\n") if ln.strip()]
             for label, vid, words in expected:
                 if not all(w in summary for w in words):
-                    raise RuntimeError(f"cart mismatch: {label} not in order summary")
+                    raise HoldOrder(f"cart mismatch: {label} not in order summary")
+
+            # price guard: every item must be at or below the approved E£795
+            if not DRY:
+                for label, vid, words in expected:
+                    key = words[0]
+                    price = None
+                    for ln in lines:
+                        if key in ln:
+                            pm = re.search(r"e£\s*([\d,\.]+)", ln)
+                            if pm:
+                                price = float(pm.group(1).replace(",", ""))
+                                break
+                    if price is None:
+                        raise HoldOrder(f"could not verify the displayed price for {label}; holding")
+                    if price > MAX_ITEM_PRICE:
+                        raise HoldOrder(
+                            f"price for {label} is E£{price:.0f}, above the approved E£{MAX_ITEM_PRICE}; holding")
+                    print(f"[checkout] price ok: {label} E£{price:.0f} <= {MAX_ITEM_PRICE}")
+
             m = re.search(r"total\s*egp\s*e£\s*([\d,\.]+)", summary.replace("\n", " "))
-            total = m.group(1) if m else "?"
-            print(f"[checkout] order summary matches {len(expected)} items; total E£{total}")
+            if not m:
+                raise HoldOrder("could not read the merchant's displayed total; holding")
+            total = m.group(1)
+            print(f"[checkout] order summary matches {len(expected)} items; COD total E£{total}")
 
             btn = page.get_by_role("button", name=re.compile(r"Complete order|Finalize order|Pay now", re.I))
             if not btn.count():
@@ -319,6 +347,15 @@ def handle_all_available(ids, install):
             pass
     try:
         result, info = run_checkout(ids, TARGETS, submit=True)
+    except HoldOrder as e:
+        st = load_ostate()
+        st["status"] = "manual"
+        st["note"] = str(e)[:200]
+        save_ostate(st, "order: held (price/terms guard)")
+        cs.send_telegram(
+            "ZiBrand auto-order HELD: " + str(e)[:150] +
+            ". The bot will NOT buy. Check the store and order manually if you still want it.\n" + cart_link(ids))
+        return "stop"
     except Exception as e:  # noqa: BLE001
         st = load_ostate()
         if st.get("status") in TERMINAL:  # failed after recording the attempt
