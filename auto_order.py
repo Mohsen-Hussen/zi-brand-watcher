@@ -246,11 +246,21 @@ def run_checkout(ids, expected, submit):
                 print("[checkout] no radio found; assuming a rate is preselected")
 
             cod = first_visible(page, [page.get_by_label(re.compile("Cash on Delivery", re.I)), page.get_by_role("radio", name=re.compile("Cash on Delivery", re.I))])
-            if not cod:
-                raise RuntimeError("Cash on Delivery option not found")
-            cod.check(force=True)
-            page.wait_for_timeout(1500)
-            print("[checkout] Cash on Delivery selected")
+            if cod:
+                try:
+                    cod.check(force=True)
+                except Exception:  # noqa: BLE001
+                    cod.click(force=True)
+                page.wait_for_timeout(1500)
+                print("[checkout] Cash on Delivery selected")
+            else:
+                body_txt = page.inner_text("body")
+                if re.search(r"cash on delivery|\bcod\b", body_txt, re.I):
+                    print("[checkout] Cash on Delivery shown as the only payment method (no radio); continuing")
+                else:
+                    pay_i = body_txt.lower().find("payment")
+                    print("[diag] payment section:", " | ".join(body_txt[pay_i:pay_i + 300].split("\n"))[:300])
+                    raise RuntimeError("Cash on Delivery option not found")
 
             summary = page.inner_text("body").lower()
             for label, vid, words in expected:
