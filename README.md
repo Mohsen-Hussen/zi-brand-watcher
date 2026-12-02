@@ -17,8 +17,31 @@ soon" state). The watcher polls that feed every ~5 minutes and messages you the
 instant any variant flips to `true`. A small `state.json` remembers what was
 already open, so you're pinged only on the change — not every run.
 
-> It only **notifies** you. It does not auto-buy — you place the order yourself,
-> which is both safer and more reliable.
+> Alerts still go to Telegram as before. On top of that, `auto_order.py` can place
+> one Cash-on-Delivery order automatically (see "Auto-order" below).
+
+## Auto-order
+
+`auto_order.py` runs inside each workflow run. It checks the store about once a
+minute for ~4.5 minutes per run. When **all 4 target hoodies are available at the
+same time** it places **one** combined Cash-on-Delivery order, then turns the
+workflow off.
+
+- Targets are listed in `TARGETS` at the top of `auto_order.py` (product, colour, size).
+- **Buys only once.** `order_state.json` is committed *before* the final button is
+  pressed. If its status is `attempting`, `ordered`, `unconfirmed` or `manual`, the
+  bot never tries again. After a confirmed order the workflow disables itself.
+- If the store rate-limits the 1-minute checks, it falls back to one check per run
+  (5 minutes) and goes back to 1-minute checks when the store answers again.
+- If checkout cannot be automated safely (captcha, missing field, cart mismatch) it
+  stops before submitting and sends a Telegram alert with a cart link for all 4.
+- Delivery details come from repository secrets (the repo is public, so they are
+  never in the code): `ORDER_FULL_NAME`, `ORDER_EMAIL`, `ORDER_PHONE`, `ORDER_PHONE2`,
+  `ORDER_ADDRESS`, `ORDER_CITY`, `ORDER_GOVERNORATE`.
+- Test without buying: Actions > "Run workflow" > tick **dry_run**. It walks through
+  checkout with one in-stock item and stops before the final button.
+- To stop it manually: disable the workflow in the Actions tab, or delete the
+  cron-job.org job.
 
 ---
 
