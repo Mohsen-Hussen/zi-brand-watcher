@@ -22,8 +22,8 @@ already open, so you're pinged only on the change — not every run.
 
 ## Auto-order
 
-`auto_order.py` runs inside each workflow run. It checks the store once per
-run (a run fires every 5 minutes). When **all 4 target hoodies are available at the
+`auto_order.py` runs inside each workflow run. It checks the store every 3
+minutes for ~4.5 minutes per run. When **all 4 target hoodies are available at the
 same time** it places **one** combined Cash-on-Delivery order, then turns the
 workflow off.
 
@@ -34,7 +34,9 @@ workflow off.
 - If a check fails (for example the store rate-limits it), the run stops early and
   the next run, 5 minutes later, tries again.
 - If checkout cannot be automated safely (captcha, missing field, cart mismatch) it
-  stops before submitting and sends a Telegram alert with a cart link for all 4.
+  stops before submitting and sends a Telegram alert with a cart link for all 4. The
+  alert comes on the first failed attempt, and the bot then stops trying, so it cannot
+  buy twice while you order manually.
 - Delivery details come from repository secrets (the repo is public, so they are
   never in the code): `ORDER_FULL_NAME`, `ORDER_EMAIL`, `ORDER_PHONE`, `ORDER_PHONE2`,
   `ORDER_ADDRESS`, `ORDER_CITY`, `ORDER_GOVERNORATE`.
