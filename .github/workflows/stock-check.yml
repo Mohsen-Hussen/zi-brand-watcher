@@ -40,7 +40,7 @@ jobs:
           WATCH_PRODUCTS: ${{ vars.WATCH_PRODUCTS }}
         run: python3 check_stock.py
 
-      # Auto-order: polls about once a minute for ~4.5 minutes per run. When ALL 4
+      # Auto-order: polls every 3 minutes for ~4.5 minutes per run. When ALL 4
       # target hoodies are available at once it places ONE Cash-on-Delivery order,
       # exactly once (see auto_order.py), then disables this workflow.
       - name: Set up Python
