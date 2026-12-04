@@ -40,7 +40,7 @@ jobs:
           WATCH_PRODUCTS: ${{ vars.WATCH_PRODUCTS }}
         run: python3 check_stock.py
 
-      # Auto-order: polls every 3 minutes for ~4.5 minutes per run. When ALL 4
+      # Auto-order: one stock check per run; runs fire every 5 minutes. When ALL 4
       # target hoodies are available at once it places ONE Cash-on-Delivery order,
       # exactly once (see auto_order.py), then disables this workflow.
       - name: Set up Python
@@ -51,6 +51,9 @@ jobs:
 
       - name: Install browser for auto order
         if: ${{ github.event.inputs.test != 'true' }}
+        # A slow apt/Chromium download here must not fail the whole run:
+        # the stock check still runs and alerts even without a browser.
+        continue-on-error: true
         timeout-minutes: 6
         run: |
           python -m pip install playwright
