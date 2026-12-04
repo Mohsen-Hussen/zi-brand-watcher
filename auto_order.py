@@ -44,6 +44,8 @@ TARGETS = [
     ("BRUTALITY - BROWN / 3XL", 67680845168873, ("brutality", "brown", "3xl")),
     ("Valhalla - dark green / 3XL", 50507541315817, ("valhalla", "dark green", "3xl")),
     ("AFTER LIFE - burgundy / L", 67681130512617, ("after life", "burgundy")),
+    ("DISCIPLINE - BROWN / 2XL", 67680846086377, ("discipline", "brown", "2xl")),
+    ("identity - BURGUNDY / 2XL", 67680859914473, ("identity", "burgundy", "2xl")),
 ]
 
 DRY = os.environ.get("DRY_RUN", "").lower() in ("1", "true", "yes")
