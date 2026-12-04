@@ -373,7 +373,7 @@ def handle_all_available(ids, install):
             # Owner's rule (Dec 4): alert on the FIRST failed attempt, then keep retrying
             # on later runs. Nothing is marked terminal here, so the bot tries again.
             cs.send_telegram(
-                "ZiBrand: ALL 4 hoodies are available but the auto-order could not complete "
+                "ZiBrand: ALL 6 hoodies are available but the auto-order could not complete "
                 f"checkout ({str(e)[:120]}). The bot keeps retrying on the next runs. Order "
                 "manually only if you want it now - if you do, tell Instinct to switch the bot "
                 "off so it cannot buy twice:\n" + cart_link(ids))
@@ -384,7 +384,7 @@ def handle_all_available(ids, install):
     save_ostate(st, f"order: {result}")
     if result == "ordered":
         cs.send_telegram(
-            "ZiBrand: order placed for all 4 hoodies (Cash on Delivery). "
+            "ZiBrand: order placed for all 6 hoodies (Cash on Delivery). "
             f"Total E£{info.get('total','?')}. Order {info.get('number','')} - check your email. "
             "The watcher is now turned off.")
         disable_workflow()
