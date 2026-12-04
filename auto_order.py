@@ -2,7 +2,7 @@
 """
 ZiBrand auto-order.
 
-Polls the store once per run (a run is triggered every 5 minutes). The moment
+Polls the store every 3 minutes (inside one GitHub Actions run). The moment
 ALL target hoodies are available at the same time, it places ONE Cash-on-Delivery
 order containing all of them, exactly once, then marks itself done and disables
 the workflow.
@@ -33,8 +33,8 @@ import check_stock as cs
 
 ORDER_STATE = "order_state.json"
 LOOP_SECONDS = int(os.environ.get("LOOP_SECONDS", "270"))   # one run ~ 4.5 minutes
-POLL_SECONDS = int(os.environ.get("POLL_SECONDS", "300"))   # one check per run (runs every 5 min)
-MAX_PREPARE_FAILURES = 3
+POLL_SECONDS = int(os.environ.get("POLL_SECONDS", "180"))   # 1 check every 3 minutes
+MAX_PREPARE_FAILURES = 1  # alert and stop on the FIRST failed attempt (owner rule, Dec 4)
 MAX_ITEM_PRICE = 795  # EGP per hoodie - never pay more than this per item
 STORE = "https://www.zibrand.store"
 FEED = STORE + "/collections/all/products.json?limit=250"
@@ -374,7 +374,8 @@ def handle_all_available(ids, install):
             save_ostate(st, "order: manual fallback")
             cs.send_telegram(
                 "ZiBrand: ALL 4 hoodies are available but the auto-order could not complete "
-                f"checkout ({str(e)[:120]}). Order manually now, this link adds all 4:\n" + cart_link(ids))
+                f"checkout ({str(e)[:120]}). The bot will NOT retry. Order manually now, "
+                "this link adds all 4:\n" + cart_link(ids))
             return "stop"
         save_ostate(st, "order: prepare failure")
         return "retry"
@@ -429,7 +430,7 @@ def main():
             return 0  # next run (5 min later) does a single check first
         if st.get("slow"):
             st["slow"] = False
-            save_ostate(st, "order: back to 5 min checks")
+            save_ostate(st, "order: back to 3 min checks")
         vm = variant_map(products)
         avail = [bool(vm.get(i, (None, None, False))[2]) for i in ids]
         print("targets available:", sum(avail), "of", len(ids))
