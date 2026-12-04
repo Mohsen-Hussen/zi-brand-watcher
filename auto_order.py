@@ -34,7 +34,6 @@ import check_stock as cs
 ORDER_STATE = "order_state.json"
 LOOP_SECONDS = int(os.environ.get("LOOP_SECONDS", "270"))   # one run ~ 4.5 minutes
 POLL_SECONDS = int(os.environ.get("POLL_SECONDS", "180"))   # 1 check every 3 minutes
-MAX_PREPARE_FAILURES = 1  # alert and stop on the FIRST failed attempt (owner rule, Dec 4)
 MAX_ITEM_PRICE = 795  # EGP per hoodie - never pay more than this per item
 STORE = "https://www.zibrand.store"
 FEED = STORE + "/collections/all/products.json?limit=250"
@@ -368,15 +367,14 @@ def handle_all_available(ids, install):
             return "stop"
         st["prepare_failures"] = int(st.get("prepare_failures", 0)) + 1
         print(f"[error] checkout failed before submit ({st['prepare_failures']}): {e}")
-        if st["prepare_failures"] >= MAX_PREPARE_FAILURES:
-            st["status"] = "manual"
-            st["note"] = str(e)[:200]
-            save_ostate(st, "order: manual fallback")
+        if st["prepare_failures"] == 1:
+            # Owner's rule (Dec 4): alert on the FIRST failed attempt, then keep retrying
+            # on later runs. Nothing is marked terminal here, so the bot tries again.
             cs.send_telegram(
                 "ZiBrand: ALL 4 hoodies are available but the auto-order could not complete "
-                f"checkout ({str(e)[:120]}). The bot will NOT retry. Order manually now, "
-                "this link adds all 4:\n" + cart_link(ids))
-            return "stop"
+                f"checkout ({str(e)[:120]}). The bot keeps retrying on the next runs. Order "
+                "manually only if you want it now - if you do, tell Instinct to switch the bot "
+                "off so it cannot buy twice:\n" + cart_link(ids))
         save_ostate(st, "order: prepare failure")
         return "retry"
     st = load_ostate()
