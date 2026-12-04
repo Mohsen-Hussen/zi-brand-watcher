@@ -34,9 +34,9 @@ workflow off.
 - If a check fails (for example the store rate-limits it), the run stops early and
   the next run, 5 minutes later, tries again.
 - If checkout cannot be automated safely (captcha, missing field, cart mismatch) it
-  stops before submitting and sends a Telegram alert with a cart link for all 4. The
-  alert comes on the first failed attempt, and the bot then stops trying, so it cannot
-  buy twice while you order manually.
+  stops before submitting and sends a Telegram alert with a cart link for all 4 on the
+  first failed attempt, then keeps retrying on the following runs. If you order manually
+  after that alert, switch the bot off first or it may place a second order.
 - Delivery details come from repository secrets (the repo is public, so they are
   never in the code): `ORDER_FULL_NAME`, `ORDER_EMAIL`, `ORDER_PHONE`, `ORDER_PHONE2`,
   `ORDER_ADDRESS`, `ORDER_CITY`, `ORDER_GOVERNORATE`.
