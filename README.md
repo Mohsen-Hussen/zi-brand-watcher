@@ -23,18 +23,24 @@ already open, so you're pinged only on the change — not every run.
 ## Auto-order
 
 `auto_order.py` runs inside each workflow run. It checks the store every 3
-minutes for ~4.5 minutes per run. When **all 4 target hoodies are available at the
+minutes for ~4.5 minutes per run. When **all 6 target hoodies are available at the
 same time** it places **one** combined Cash-on-Delivery order, then turns the
 workflow off.
 
 - Targets are listed in `TARGETS` at the top of `auto_order.py` (product, colour, size).
+  Current targets (6, one combined order, max E£795 per item): Bold dark gray 3XL,
+  BRUTALITY brown 3XL, Valhalla dark green 3XL, AFTER LIFE burgundy L, DISCIPLINE
+  brown 2XL, identity burgundy 2XL. If any item shows a price above E£795, the bot
+  holds and does not buy.
 - **Buys only once.** `order_state.json` is committed *before* the final button is
   pressed. If its status is `attempting`, `ordered`, `unconfirmed` or `manual`, the
   bot never tries again. After a confirmed order the workflow disables itself.
+- Telegram notifications: all targets available, order placed (watcher turned off),
+  price-over-cap hold, and checkout failures.
 - If a check fails (for example the store rate-limits it), the run stops early and
   the next run, 5 minutes later, tries again.
 - If checkout cannot be automated safely (captcha, missing field, cart mismatch) it
-  stops before submitting and sends a Telegram alert with a cart link for all 4 on the
+  stops before submitting and sends a Telegram alert with a cart link for all 6 on the
   first failed attempt, then keeps retrying on the following runs. If you order manually
   after that alert, switch the bot off first or it may place a second order.
 - Delivery details come from repository secrets (the repo is public, so they are
