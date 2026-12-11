@@ -38,14 +38,18 @@ MAX_ITEM_PRICE = 795  # EGP per hoodie - never pay more than this per item
 STORE = "https://www.zibrand.store"
 FEED = STORE + "/collections/all/products.json?limit=250"
 
-# (label, variant id, text that must appear in the checkout summary)
+# (label, product title, colour, size) - matched against the live feed on every
+# poll. The store re-creates products between drops, so variant ids are resolved
+# from the feed instead of being hardcoded: a product that is not published yet
+# (or a size that is gone) simply counts as not available and the bot keeps
+# waiting.
 TARGETS = [
-    ("Bold - DARK GRAY / 3XL", 67680832553193, ("bold", "dark gray", "3xl")),
-    ("BRUTALITY - BROWN / 3XL", 67680845168873, ("brutality", "brown", "3xl")),
-    ("Valhalla - dark green / 3XL", 50507541315817, ("valhalla", "dark green", "3xl")),
-    ("AFTER LIFE - burgundy / L", 67681130512617, ("after life", "burgundy")),
-    ("DISCIPLINE - BROWN / 2XL", 67680846086377, ("discipline", "brown", "2xl")),
-    ("identity - BURGUNDY / 2XL", 67680859914473, ("identity", "burgundy", "2xl")),
+    ("Bold - DARK GRAY / 2XL", "bold", "dark gray", "2XL"),
+    ("BRUTALITY - BROWN / 2XL", "brutality", "brown", "2XL"),
+    ("Valhalla - dark green / 2XL", "valhalla", "dark green", "2XL"),
+    ("AFTER LIFE - burgundy / M", "after life", "burgundy", "M"),
+    ("DISCIPLINE - BROWN / XL", "discipline", "brown", "XL"),
+    ("identity - BURGUNDY / XL", "identity", "burgundy", "XL"),
 ]
 
 DRY = os.environ.get("DRY_RUN", "").lower() in ("1", "true", "yes")
@@ -118,6 +122,37 @@ def variant_map(products):
 
 def cart_link(ids):
     return STORE + "/cart/" + ",".join(f"{i}:1" for i in ids)
+
+
+def norm(s):
+    return re.sub(r"\s+", " ", str(s or "").strip().lower())
+
+
+def resolve_targets(products):
+    """Match each TARGETS entry to a live variant in the feed.
+
+    Returns [(label, variant_id, words)] with variant_id None when the product or
+    size is not published yet. `words` are the lower-case strings the checkout
+    summary must contain (product + colour; the size is already pinned by the
+    resolved variant id).
+    """
+    out = []
+    for label, title, colour, size in TARGETS:
+        want_title, want_colour, want_size = norm(title), norm(colour), norm(size)
+        vid = None
+        for p in products:
+            ptitle = norm(p.get("title"))
+            if ptitle != want_title and not ptitle.startswith(want_title + " "):
+                continue
+            for v in p.get("variants", []):
+                opts = [norm(o) for o in (v.get("option1"), v.get("option2"), v.get("option3")) if o]
+                if want_colour in opts and want_size in opts:
+                    vid = v.get("id")
+                    break
+            if vid:
+                break
+        out.append((label, vid, (want_title, want_colour)))
+    return out
 
 
 # ---------------------------------------------------------- playwright ------
@@ -339,7 +374,7 @@ def disable_workflow():
     return r.returncode == 0
 
 
-def handle_all_available(ids, install):
+def handle_all_available(ids, install, expected):
     st = load_ostate()
     if install is not None:
         try:
@@ -347,7 +382,7 @@ def handle_all_available(ids, install):
         except Exception:  # noqa: BLE001
             pass
     try:
-        result, info = run_checkout(ids, TARGETS, submit=True)
+        result, info = run_checkout(ids, expected, submit=True)
     except HoldOrder as e:
         st = load_ostate()
         st["status"] = "manual"
@@ -402,7 +437,6 @@ def main():
         return 0
 
     install = start_install()
-    ids = [t[1] for t in TARGETS]
 
     if DRY:
         products = fetch_feed()
@@ -432,10 +466,15 @@ def main():
             st["slow"] = False
             save_ostate(st, "order: back to 3 min checks")
         vm = variant_map(products)
-        avail = [bool(vm.get(i, (None, None, False))[2]) for i in ids]
-        print("targets available:", sum(avail), "of", len(ids))
+        resolved = resolve_targets(products)
+        ids = [r[1] for r in resolved if r[1]]
+        missing = [r[0] for r in resolved if not r[1]]
+        avail = [bool(vm.get(r[1], (None, None, False))[2]) if r[1] else False for r in resolved]
+        print("targets available:", sum(avail), "of", len(resolved))
+        if missing:
+            print("[wait] not in the feed yet:", ", ".join(missing))
         if all(avail):
-            r = handle_all_available(ids, install)
+            r = handle_all_available(ids, install, resolved)
             if r == "stop":
                 return 0
         if time.time() + POLL_SECONDS > deadline:
