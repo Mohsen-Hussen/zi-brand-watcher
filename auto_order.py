@@ -34,7 +34,7 @@ import check_stock as cs
 ORDER_STATE = "order_state.json"
 LOOP_SECONDS = int(os.environ.get("LOOP_SECONDS", "270"))   # one run ~ 4.5 minutes
 POLL_SECONDS = int(os.environ.get("POLL_SECONDS", "180"))   # 1 check every 3 minutes
-MAX_ITEM_PRICE = 795  # EGP per hoodie - never pay more than this per item
+MAX_ITEM_PRICE = 850  # EGP per hoodie - never pay more than this per item
 STORE = "https://www.zibrand.store"
 FEED = STORE + "/collections/all/products.json?limit=250"
 
@@ -310,7 +310,7 @@ def run_checkout(ids, expected, submit):
                 if not all(w in summary for w in words):
                     raise HoldOrder(f"cart mismatch: {label} not in order summary")
 
-            # price guard: every item must be at or below the approved E£795
+            # price guard: every item must be at or below the approved E£850
             if not DRY:
                 for label, vid, words in expected:
                     key = words[0]
