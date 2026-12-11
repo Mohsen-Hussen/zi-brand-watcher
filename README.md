@@ -28,9 +28,9 @@ same time** it places **one** combined Cash-on-Delivery order, then turns the
 workflow off.
 
 - Targets are listed in `TARGETS` at the top of `auto_order.py` (product, colour, size).
-  Current targets (6, one combined order, max E£795 per item): Bold dark gray 3XL,
-  BRUTALITY brown 3XL, Valhalla dark green 3XL, AFTER LIFE burgundy L, DISCIPLINE
-  brown 2XL, identity burgundy 2XL. If any item shows a price above E£795, the bot
+  Current targets (6, one combined order, max E£795 per item): Bold dark gray 2XL,
+  BRUTALITY brown 2XL, Valhalla dark green 2XL, AFTER LIFE burgundy M, DISCIPLINE
+  brown XL, identity burgundy XL. If any item shows a price above E£795, the bot
   holds and does not buy.
 - **Buys only once.** `order_state.json` is committed *before* the final button is
   pressed. If its status is `attempting`, `ordered`, `unconfirmed` or `manual`, the
